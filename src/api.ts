@@ -7,15 +7,31 @@
 
 // ─── Sample data ─────────────────────────────────────────────────────────────
 // Define interfaces for these two shapes before typing the functions.
+type TransactionStatus = "pending"| "success" | "failed";
 
-const sampleUser = {
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  balance: number;
+}
+
+interface Transaction {
+  id: string;
+  amount: number;
+  status: TransactionStatus;
+  narration: string;
+  userId: string
+}
+
+const sampleUser: User = {
   id: "U001",
   name: "Adaeze Okonkwo",
   email: "ada@swiftpay.ng",
   balance: 245830,
 };
 
-const sampleTransactions = [
+const sampleTransactions: Transaction[] = [
   { id: "TXN-001", amount: 15000, status: "success", narration: "Transfer to Emeka", userId: "U001" },
   { id: "TXN-002", amount: 350000, status: "success", narration: "Salary — Interswitch", userId: "U001" },
   { id: "TXN-003", amount: 5500,  status: "pending", narration: "DSTV Subscription",  userId: "U001" },
@@ -24,44 +40,53 @@ const sampleTransactions = [
 
 // ─── 1. wrapResponse ─────────────────────────────────────────────────────────
 // Create a generic interface for the return shape, then make this function generic.
-function wrapResponse(data) {
+
+interface ApiResponse<T>{
+  ok: boolean;
+  data: T;
+  timestamp: string;
+
+}
+function wrapResponse<T>(data: T): ApiResponse<T>{
   return { ok: true, data, timestamp: new Date().toISOString() };
 }
 
 // ─── 2. echo ─────────────────────────────────────────────────────────────────
 // Make this function generic. The return type must match the input type exactly.
-function echo(value) {
+function echo<T>(value: T):T {
   return value;
 }
 
 // ─── 3. findById ─────────────────────────────────────────────────────────────
 // Add a generic constraint so only objects that have an 'id' field are accepted.
-function findById(items, id) {
+function findById<T extends {id: string}>(items: T[], id: string) {
   return items.find((item) => item.id === id) ?? null;
 }
 
 // ─── 4. merge ────────────────────────────────────────────────────────────────
 // Use two type parameters. The return type should be the intersection of both.
-function merge(a, b) {
+function merge<T, U>(a:T, b: U): T & U {
   return { ...a, ...b };
 }
 
 // ─── 5. applyUpdate ──────────────────────────────────────────────────────────
 // The second parameter accepts partial fields only — not the full Transaction.
-function applyUpdate(transaction, changes) {
+function applyUpdate(transaction: Transaction, changes: Partial<Transaction>) {
   return { ...transaction, ...changes };
 }
 
 // ─── 6. toListItem ───────────────────────────────────────────────────────────
 // Derive the return type from Transaction — include only the four returned fields.
-function toListItem(transaction) {
+type TransactionListItem = Pick<Transaction, "id" | "amount" | "status" | "narration">;
+function toListItem(transaction: Transaction): TransactionListItem {
   const { id, amount, status, narration } = transaction;
   return { id, amount, status, narration };
 }
 
 // ─── 7. toPublicTransaction ──────────────────────────────────────────────────
 // Derive the return type from Transaction by excluding the userId field.
-function toPublicTransaction(transaction) {
+type PublicTransaction = Omit<Transaction, "userId">;
+function toPublicTransaction(transaction: Transaction): PublicTransaction {
   const { userId, ...rest } = transaction;
   return rest;
 }
@@ -69,10 +94,9 @@ function toPublicTransaction(transaction) {
 // ─── 8. getStatusLabels ──────────────────────────────────────────────────────
 // Use your TransactionStatus union as the key type for the return type.
 // This function has a bug — the correct return type will expose it.
-function getStatusLabels() {
+function getStatusLabels(): Record<TransactionStatus, string> {
   return {
     pending:    "Awaiting Confirmation",
-    processing: "In Progress",
     success:    "Completed",
     failed:     "Payment Failed",
   };
@@ -90,13 +114,13 @@ console.log(echo(sampleTransactions[0]));
 
 console.log("\n=== 3. findById ===");
 console.log(findById(sampleTransactions, "TXN-002"));
-console.log(findById([1, 2, 3], "TXN-001"));
+// Bug fix: commneted out this line console.log(findById([1, 2, 3], "TXN-001"));
 
 console.log("\n=== 4. merge ===");
 console.log(merge({ name: "Ada" }, { role: "admin", canApprove: true }));
 
 console.log("\n=== 5. applyUpdate ===");
-console.log(applyUpdate(sampleTransactions[0], { status: "reversed" }));
+console.log(applyUpdate(sampleTransactions[0], { status: "failed" }));
 
 console.log("\n=== 6. toListItem ===");
 console.log(toListItem(sampleTransactions[1]));
